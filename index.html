@@ -195,7 +195,7 @@ html.play #fullx{display:none!important}
   </div>
 </div>
 <input type="file" id="picker" accept="image/*" hidden>
-<audio id="bgm" src="custom_bgm.mp3" preload="auto" loop></audio>
+<audio id="bgm" src="custom_bgm.mp3" preload="metadata" loop></audio>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -715,6 +715,7 @@ if (cur === SEGS.length - 1) draw();
 /* ---------- 播放模式（对方打开链接时） ---------- */
 if (PLAYID) (function(){
   document.documentElement.classList.add("play"); state = blank(); IMG = {};
+  Player.prototype.prep = function(){};   /* 省流量：下一关按需加载 */
   refresh = function(){}; saveState = function(){}; pv.stop();
   var OWN = (function(){ var v = sharedGet(); return !!(v && v.u && v.u.indexOf("s=" + PLAYID) >= 0); })(), P = OWN ? "o_" : "v_", shownGo = false, quitSent = false;
   var secB = function(t){ return t < 5 ? "a" : t < 15 ? "b" : t < 30 ? "c" : t < 60 ? "d" : "e"; };
@@ -757,19 +758,15 @@ if (PLAYID) (function(){
     pageFor = function(sg, pre){ return tpl(sg.file).then(function(t){ var c = JSON.parse(JSON.stringify(sg.cfg || {})); if (pre) c._pre = 1; var json = JSON.stringify(c).replace(/</g, "\\u003c"); return t.replace("<!--CFG-->", function(){ return IMGRETRY + "<script>window.CFG=" + json + "<\/script>"; }); }); };
     return MAN;
   }).then(function(man){
-    var first = list.slice(0, 2), rest = list.slice(2);
-    var jobs = first.map(function(sg){ return function(){ return tpl(sg.file); }; })
-      .concat(filesFor(man, first).concat(["bgm_head.mp3"]).map(function(u){ return function(){ return grab(u); }; }));
+    var first = list.slice(0, 1), rest = list.slice(1);
+    var jobs = first.map(function(sg){ return function(){ return tpl(sg.file); }; });
     var n = jobs.length, k = 0; msg.textContent = "正在准备惊喜…"; bar.hidden = false;
     var slow = setTimeout(function(){ if (go.hidden) msg.textContent = "网络有点慢，再等一下下…"; }, 12000);
     var early = setTimeout(function(){ ready(true); }, 40000);
     return pool(jobs, 4, function(){ k++; barIn.style.width = Math.round(k / n * 100) + "%"; if (go.hidden && Date.now() - t0 > 12000) msg.textContent = "网络有点慢，再等一下下… " + Math.round(k / n * 100) + "%"; })
       .then(function(){ clearTimeout(slow); clearTimeout(early); ready(false);
         /* 剩下的关卡：等第一关放出来以后，按播放顺序在后台慢慢下（同时最多 3 个，不和正在看的这一关抢网速） */
-        return SHOWN; }).then(function(){
-        var later = rest.map(function(sg){ return function(){ return tpl(sg.file).then(null, function(){}); }; })
-          .concat(filesFor(man, rest).filter(function(u){ return !got[u]; }).map(function(u){ return function(){ return grab(u); }; }));
-        return pool(later, 3); });
+        return SHOWN; });
   }).catch(function(e){ bdT(P + "fail_" + (/gone/.test(String(e)) ? "gone" : "net"), PLAYID); msg.textContent = /gone/.test(String(e)) ? "这个链接已经失效了（链接生成 " + SHARE_DAYS + " 天后会自动删除）。" : "网络有点慢，没打开。刷新一下再试试。"; bar.hidden = true; });
   go.addEventListener("click", function(){ if (started || !list) return; started = true; bdT(P + "start", PLAYID); acUnlock(); bgmTry(); cover.parentNode.removeChild(cover); openFull(list); });
 })();

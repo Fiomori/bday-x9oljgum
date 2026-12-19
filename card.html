@@ -762,7 +762,7 @@ if (PLAYID) (function(){
       __corsPatch = '<script>(function(){function p(im){try{if(!im.crossOrigin)im.crossOrigin="anonymous";}catch(e){}}try{var d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");if(d&&d.set){Object.defineProperty(HTMLImageElement.prototype,"src",{configurable:true,get:d.get,set:function(v){try{if(typeof v==="string"&&!/^(data:|blob:)/.test(v))p(this);}catch(e){}d.set.call(this,v);}});}}catch(e){}try{var OI=window.Image;window.Image=function(w,h){var im=new OI(w,h);p(im);return im;};window.Image.prototype=OI.prototype;}catch(e){}try{var ce=document.createElement;document.createElement=function(t){var el=ce.apply(document,arguments);if(String(t).toLowerCase()==="img")p(el);return el;};}catch(e){}})();<\/script>';
     }
     pageFor = function(sg, pre){ return tpl(sg.file).then(function(t){ var c = JSON.parse(JSON.stringify(sg.cfg || {})); if (pre) c._pre = 1; var json = JSON.stringify(c).replace(/</g, "\\u003c");
-      if (__crossBase) { t = t.replace("<head>", '<head><base href="' + __base.replace(/"/g, "%22") + '">' + __corsPatch); t = t.replace(/<img\b/g, '<img crossorigin="anonymous"'); }
+      if (__crossBase) { t = t.replace("<head>", '<head><base href="' + __base.replace(/"/g, "%22") + '">' + __corsPatch); t = t.replace(/<img\b/g, '<img crossorigin=anonymous'); }
       return t.replace("<!--CFG-->", function(){ return IMGRETRY + "<script>window.CFG=" + json + "<\/script>"; }); }); };
     return MAN;
   }).then(function(man){

@@ -613,7 +613,7 @@ $("next").addEventListener("click", function(){ if (cur === SEGS.length - 1) ope
     if (this !== m) { var a = [].slice.call(arguments); a[0] = m; return oc.apply(this, a); } } return oc.apply(this, arguments); }; } catch (e) {} })();
 function acUnlock(){ try { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; if (!window.__AC0) window.__AC0 = new A(); var c = window.__AC0; if (c.state !== "running") c.resume();
   if (!c.__k) { c.__k = 1; var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) {} }
-var bgm = $("bgm"), bgmOn = true; bgm.volume = 0.2691;
+var bgm = $("bgm"), bgmOn = true; bgm.volume = 0.29601;
 function bgmTry(){ if (bgmOn && bgm.paused) { var q = bgm.play(); if (q && q.catch) q.catch(function(){}); } }
 /* 手机上 pointerdown 不算"用户手势"，要在抬手/点击时开播；预览里的点击发生在 iframe 里，也要接上 */
 var BGM_EV = ["pointerup", "touchend", "click", "keydown"];

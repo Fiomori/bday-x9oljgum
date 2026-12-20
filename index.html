@@ -14,14 +14,15 @@ html,body{margin:0;height:100%;background:#efe7da;color:#5a4a3a;font:15px -apple
 <script>
 (function(){
   var SID = 'x9OljgummYJ';
-  var SHA = '40523aa085caaea043c34de5ef2305cb38496a5b';
+  var APP_SHA = 'c044003906b7a83926386c817d22e2e9f80897c7';
+  var ASSET_SHA = '40523aa085caaea043c34de5ef2305cb38496a5b';
   var REPO = 'Fiomori/bday-x9oljgum';
   var FALLBACK = 'https://fiomori.github.io/bday-x9oljgum/';
   var cdn = [
-    'https://cdn.jsdelivr.net/gh/' + REPO + '@' + SHA + '/',
-    'https://fastly.jsdelivr.net/gh/' + REPO + '@' + SHA + '/',
-    'https://gcore.jsdelivr.net/gh/' + REPO + '@' + SHA + '/',
-    'https://testingcf.jsdelivr.net/gh/' + REPO + '@' + SHA + '/'
+    'https://cdn.jsdelivr.net/gh/' + REPO + '@' + APP_SHA + '/',
+    'https://fastly.jsdelivr.net/gh/' + REPO + '@' + APP_SHA + '/',
+    'https://gcore.jsdelivr.net/gh/' + REPO + '@' + APP_SHA + '/',
+    'https://testingcf.jsdelivr.net/gh/' + REPO + '@' + APP_SHA + '/'
   ];
   var msg = document.getElementById('msg');
   function slowNote(){ if(msg) msg.textContent = '正在选择更快的线路…'; }
@@ -60,8 +61,13 @@ html,body{margin:0;height:100%;background:#efe7da;color:#5a4a3a;font:15px -apple
   }
   function show(html, base){
     if(!html || !/<html[\s>]/i.test(html)) throw new Error('bad html');
+    var assetBase = base;
+    if(base !== FALLBACK){
+      var host = base.split('/')[2];
+      assetBase = 'https://' + host + '/gh/' + REPO + '@' + ASSET_SHA + '/';
+    }
     html = html.replace(/<base\b[^>]*>/gi, '');
-    html = html.replace(/<head>/i, '<head><base href="' + base.replace(/"/g, '%22') + '">');
+    html = html.replace(/<head>/i, '<head><base href="' + assetBase.replace(/"/g, '%22') + '">');
     try { history.replaceState(null, '', location.pathname + '?s=' + SID + (location.hash || '')); } catch(e) {}
     document.open();
     document.write(html);

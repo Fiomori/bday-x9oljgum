@@ -195,7 +195,7 @@ html.play #fullx{display:none!important}
   </div>
 </div>
 <input type="file" id="picker" accept="image/*" hidden>
-<audio id="bgm" src="custom_bgm.mp3" preload="metadata" loop></audio>
+<audio id="bgm" src="custom_bgm.mp3" preload="none" loop></audio>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -715,7 +715,6 @@ if (cur === SEGS.length - 1) draw();
 /* ---------- 播放模式（对方打开链接时） ---------- */
 if (PLAYID) (function(){
   document.documentElement.classList.add("play"); state = blank(); IMG = {};
-  Player.prototype.prep = function(){};   /* 省流量：下一关按需加载 */
   refresh = function(){}; saveState = function(){}; pv.stop();
   var OWN = (function(){ var v = sharedGet(); return !!(v && v.u && v.u.indexOf("s=" + PLAYID) >= 0); })(), P = OWN ? "o_" : "v_", shownGo = false, quitSent = false;
   var secB = function(t){ return t < 5 ? "a" : t < 15 ? "b" : t < 30 ? "c" : t < 60 ? "d" : "e"; };
@@ -745,6 +744,8 @@ if (PLAYID) (function(){
   function filesFor(man, segs){ var out = [], seen = {}; segs.forEach(function(sg){ (man[sg.id] || []).forEach(function(u){ if (!seen[u]) { seen[u] = 1; out.push(u); } }); }); return out; }
   function pool(jobs, k, onOne){ return new Promise(function(done){ var i = 0, act = 0, left = jobs.length; if (!left) return done();
     function next(){ while (act < k && i < jobs.length) { var job = jobs[i++]; act++; job().then(null, function(){}).then(function(){ act--; left--; if (onOne) onOne(); if (!left) done(); else next(); }); } } next(); }); }
+  var __bgmURL = bgm.getAttribute("src");
+  function preloadBgm(){ if (!__bgmURL) return Promise.resolve(); return fetchRetry(__bgmURL, null, 4).then(function(r){ if (!r.ok) throw new Error("bgm"); return r.blob(); }).then(function(b){ try { bgm.src = URL.createObjectURL(b); bgm.load(); } catch (e) {} }).catch(function(){}); }
 
   var list = null, t0 = Date.now(), started = false;
   function ready(early){ if (!shownGo) { shownGo = true; bdT(P + "ready", PLAYID); bdT(P + "load_" + secB(performance.now() / 1000), PLAYID); } if (early) { if (go.hidden) { msg.textContent = "网络有点慢，可以先开始，后面边看边加载"; go.hidden = false; } return; }
@@ -766,12 +767,17 @@ if (PLAYID) (function(){
       return t.replace("<!--CFG-->", function(){ return IMGRETRY + "<script>window.CFG=" + json + "<\/script>"; }); }); };
     return MAN;
   }).then(function(man){
-    var first = list.slice(0, 1), rest = list.slice(1);
-    var jobs = first.map(function(sg){ return function(){ return tpl(sg.file); }; });
+    var all = list.slice(0);
+    var urls = filesFor(man, all), seenU = {};
+    urls.forEach(function(u){ seenU[u] = 1; });
+    function collectPhoto(x){ if (typeof x === "string") { if (x.indexOf("cardimg/") === 0 && !seenU[x]) { seenU[x] = 1; urls.push(x); } } else if (x && typeof x === "object") { for (var key in x) { if (Object.prototype.hasOwnProperty.call(x, key)) collectPhoto(x[key]); } } }
+    all.forEach(function(sg){ collectPhoto(sg.cfg); });
+    var jobs = [preloadBgm].concat(all.map(function(sg){ return function(){ return tpl(sg.file); }; }));
+    jobs = jobs.concat(urls.map(function(u){ return function(){ return grab(u); }; }));
     var n = jobs.length, k = 0; msg.textContent = "正在准备惊喜…"; bar.hidden = false;
     var slow = setTimeout(function(){ if (go.hidden) msg.textContent = "网络有点慢，再等一下下…"; }, 12000);
-    var early = setTimeout(function(){ ready(true); }, 40000);
-    return pool(jobs, 4, function(){ k++; barIn.style.width = Math.round(k / n * 100) + "%"; if (go.hidden && Date.now() - t0 > 12000) msg.textContent = "网络有点慢，再等一下下… " + Math.round(k / n * 100) + "%"; })
+    var early = setTimeout(function(){ ready(true); }, 600000);
+    return pool(jobs, 6, function(){ k++; barIn.style.width = Math.round(k / n * 100) + "%"; if (go.hidden && Date.now() - t0 > 12000) msg.textContent = "网络有点慢，再等一下下… " + Math.round(k / n * 100) + "%"; })
       .then(function(){ clearTimeout(slow); clearTimeout(early); ready(false);
         /* 剩下的关卡：等第一关放出来以后，按播放顺序在后台慢慢下（同时最多 3 个，不和正在看的这一关抢网速） */
         return SHOWN; });

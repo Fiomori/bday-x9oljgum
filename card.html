@@ -195,7 +195,7 @@ html.play #fullx{display:none!important}
   </div>
 </div>
 <input type="file" id="picker" accept="image/*" hidden>
-<audio id="bgm" src="custom_bgm.mp3" preload="none" loop></audio>
+<audio id="bgm" src="custom_bgm.mp3" preload="auto" loop></audio>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -744,8 +744,7 @@ if (PLAYID) (function(){
   function filesFor(man, segs){ var out = [], seen = {}; segs.forEach(function(sg){ (man[sg.id] || []).forEach(function(u){ if (!seen[u]) { seen[u] = 1; out.push(u); } }); }); return out; }
   function pool(jobs, k, onOne){ return new Promise(function(done){ var i = 0, act = 0, left = jobs.length; if (!left) return done();
     function next(){ while (act < k && i < jobs.length) { var job = jobs[i++]; act++; job().then(null, function(){}).then(function(){ act--; left--; if (onOne) onOne(); if (!left) done(); else next(); }); } } next(); }); }
-  var __bgmURL = bgm.getAttribute("src");
-  function preloadBgm(){ if (!__bgmURL) return Promise.resolve(); return fetchRetry(__bgmURL, null, 4).then(function(r){ if (!r.ok) throw new Error("bgm"); return r.blob(); }).then(function(b){ try { bgm.src = URL.createObjectURL(b); bgm.load(); } catch (e) {} }).catch(function(){}); }
+  function preloadBgm(){ return new Promise(function(resolve){ if (bgm.readyState >= 4) return resolve(); var done = false; function fin(){ if (done) return; done = true; try { bgm.removeEventListener("canplaythrough", fin); bgm.removeEventListener("error", fin); } catch (e) {} resolve(); } bgm.addEventListener("canplaythrough", fin); bgm.addEventListener("error", fin); setTimeout(fin, 30000); }); }
 
   var list = null, t0 = Date.now(), started = false;
   function ready(early){ if (!shownGo) { shownGo = true; bdT(P + "ready", PLAYID); bdT(P + "load_" + secB(performance.now() / 1000), PLAYID); } if (early) { if (go.hidden) { msg.textContent = "网络有点慢，可以先开始，后面边看边加载"; go.hidden = false; } return; }
